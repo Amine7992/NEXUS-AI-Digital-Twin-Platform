@@ -54,6 +54,16 @@ class EnvironmentRepository:
         )
         return list(result.scalars().all())
 
+    async def object_names_by_id(self, object_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+        if not object_ids:
+            return {}
+        result = await self.db.execute(
+            select(EnvironmentObject.id, EnvironmentObject.name).where(
+                EnvironmentObject.id.in_(object_ids)
+            )
+        )
+        return dict(result.all())
+
     async def get_object(
         self, object_id: uuid.UUID, organization_id: uuid.UUID
     ) -> EnvironmentObject | None:

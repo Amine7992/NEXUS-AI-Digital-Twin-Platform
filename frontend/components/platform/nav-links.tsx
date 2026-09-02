@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/analytics", label: "Analytics" },
   { href: "/ai", label: "AI Intelligence" },
   { href: "/simulation", label: "Simulation Lab" },
+  { href: "/timeline", label: "Timeline" },
 ];
 
 export function NavLinks() {
