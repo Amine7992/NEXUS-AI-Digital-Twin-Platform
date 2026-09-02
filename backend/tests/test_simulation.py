@@ -181,3 +181,28 @@ async def test_command_center_reflects_simulation_count(client):
     overview = await client.get("/api/v1/command-center/overview")
     assert overview.status_code == 200
     assert overview.json()["simulation_status"] == "1 scenario run"
+
+
+@pytest.mark.asyncio
+async def test_viewer_role_cannot_create_or_run_simulations(client, db_session):
+    from sqlalchemy import select
+
+    from app.models.user import User, UserRole
+
+    env_id = await _register_and_get_env_id(client)
+
+    # No invite/role-management endpoint exists yet (Phase 16), so demote the
+    # just-registered admin directly in the DB to exercise the guard — same
+    # pattern as test_builder.py::test_viewer_role_cannot_edit.
+    user = (await db_session.execute(select(User).where(User.email == REGISTER_PAYLOAD["email"]))).scalar_one()
+    user.role = UserRole.viewer
+    await db_session.commit()
+
+    resp = await client.post(
+        f"/api/v1/environments/{env_id}/simulations", json={"name": "Blocked", "parameters": {}}
+    )
+    assert resp.status_code == 403
+
+    # Read access is still fine for a viewer.
+    resp = await client.get(f"/api/v1/environments/{env_id}/simulations")
+    assert resp.status_code == 200

@@ -4,8 +4,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.core.deps import get_current_user
-from app.models.user import User
+from app.core.deps import get_current_user, require_role
+from app.models.user import User, UserRole
 from app.schemas.simulation import (
     SimulationCreate,
     SimulationDetail,
@@ -16,6 +16,12 @@ from app.services import simulation_service
 from app.services.exceptions import NotFound
 
 router = APIRouter(tags=["simulation"])
+
+# Running/deleting a scenario never touches the twin itself (see
+# simulation_service.run_simulation — it only reads category scores), so this
+# is scoped to every role except the strictly-read-only viewer, rather than
+# environments.py's narrower builder-only can_edit.
+can_simulate = require_role(UserRole.admin, UserRole.manager, UserRole.engineer, UserRole.analyst)
 
 
 @router.get("/environments/{environment_id}/simulations", response_model=list[SimulationSummary])
@@ -35,7 +41,7 @@ async def list_simulations(
 async def create_simulation(
     environment_id: uuid.UUID,
     data: SimulationCreate,
-    user: User = Depends(get_current_user),
+    user: User = Depends(can_simulate),
     db: AsyncSession = Depends(get_db),
 ):
     try:
@@ -61,7 +67,7 @@ async def get_simulation(
 @router.post("/simulations/{simulation_id}/run", response_model=SimulationResultResponse)
 async def run_simulation(
     simulation_id: uuid.UUID,
-    user: User = Depends(get_current_user),
+    user: User = Depends(can_simulate),
     db: AsyncSession = Depends(get_db),
 ):
     try:
@@ -73,7 +79,7 @@ async def run_simulation(
 @router.delete("/simulations/{simulation_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_simulation(
     simulation_id: uuid.UUID,
-    user: User = Depends(get_current_user),
+    user: User = Depends(can_simulate),
     db: AsyncSession = Depends(get_db),
 ):
     try:
