@@ -23,6 +23,7 @@ export default function BuilderPage() {
     environment,
     loading: envLoading,
     error,
+    reload,
     addObject,
     patchObject,
     removeObject,
@@ -58,6 +59,7 @@ export default function BuilderPage() {
         }}
         onAddObject={handleAddObject}
         canAddObject={!!environmentId}
+        onImported={reload}
       />
 
       <div className="relative flex-1 overflow-hidden rounded-2xl">

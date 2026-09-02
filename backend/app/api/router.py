@@ -5,6 +5,7 @@ from app.api.routes import (
     analytics,
     auth,
     command_center,
+    data_import,
     environments,
     health,
     simulation,
@@ -20,3 +21,4 @@ api_router.include_router(analytics.router)
 api_router.include_router(ai.router)
 api_router.include_router(simulation.router)
 api_router.include_router(timeline.router)
+api_router.include_router(data_import.router)

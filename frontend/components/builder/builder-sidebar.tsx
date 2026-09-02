@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ObjectPalette } from "@/components/builder/object-palette";
 import { NewEnvironmentDialog } from "@/components/builder/new-environment-dialog";
+import { ImportDataDialog } from "@/components/builder/import-data-dialog";
 import { deleteEnvironment } from "@/hooks/use-builder";
 import { cn } from "@/lib/utils";
 import type { EnvironmentSummary } from "@/types/command-center";
@@ -18,6 +19,7 @@ export function BuilderSidebar({
   onDeleted,
   onAddObject,
   canAddObject,
+  onImported,
 }: {
   environments: EnvironmentSummary[];
   activeId: string | null;
@@ -26,6 +28,7 @@ export function BuilderSidebar({
   onDeleted: () => void;
   onAddObject: (type: ObjectType) => void;
   canAddObject: boolean;
+  onImported: () => void;
 }) {
   async function handleDelete(id: string) {
     const ok = await deleteEnvironment(id);
@@ -82,6 +85,11 @@ export function BuilderSidebar({
         {!canAddObject && (
           <p className="mt-2 text-[11px] text-muted-foreground/70">Select an environment first.</p>
         )}
+      </div>
+
+      <div className="border-t border-border pt-4">
+        <div className="mb-2 text-xs font-medium text-muted-foreground">Data</div>
+        <ImportDataDialog environmentId={activeId} disabled={!canAddObject} onImported={onImported} />
       </div>
     </aside>
   );

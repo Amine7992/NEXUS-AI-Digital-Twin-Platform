@@ -1,5 +1,6 @@
 """Import every model so Base.metadata is fully populated for Alembic autogenerate."""
 from app.models.alert import Alert, AlertSeverity
+from app.models.data_import import DataImport
 from app.models.environment import (
     Environment,
     EnvironmentObject,
@@ -16,6 +17,7 @@ from app.models.user import User, UserRole
 __all__ = [
     "Alert",
     "AlertSeverity",
+    "DataImport",
     "Environment",
     "EnvironmentObject",
     "EnvironmentType",
