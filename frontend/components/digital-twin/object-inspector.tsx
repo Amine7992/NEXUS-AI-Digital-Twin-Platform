@@ -8,8 +8,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { STATUS_COLOR } from "@/components/digital-twin/object-visuals";
 import { useObjectAiAnalysis, useObjectDetail } from "@/hooks/use-digital-twin";
+import type { LiveMetricUpdate } from "@/hooks/use-live-metrics";
 import { useDigitalTwinStore } from "@/stores/digital-twin-store";
-import type { EnvironmentObjectNode } from "@/types/digital-twin";
+import type { EnvironmentObjectNode, ObjectMetricValue } from "@/types/digital-twin";
 
 function relativeTime(iso: string) {
   const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -20,16 +21,36 @@ function relativeTime(iso: string) {
   return `${Math.round(hours / 24)}d ago`;
 }
 
-export function ObjectInspector({ objects }: { objects: EnvironmentObjectNode[] }) {
+export function ObjectInspector({
+  objects,
+  liveMetrics,
+}: {
+  objects: EnvironmentObjectNode[];
+  liveMetrics: Record<string, LiveMetricUpdate>;
+}) {
   const selectedId = useDigitalTwinStore((s) => s.selectedId);
   const select = useDigitalTwinStore((s) => s.select);
   const explodedParentId = useDigitalTwinStore((s) => s.explodedParentId);
   const setExplodedParent = useDigitalTwinStore((s) => s.setExplodedParent);
   const [tab, setTab] = useState("overview");
 
-  const { data, loading } = useObjectDetail(selectedId);
+  const { data: fetched, loading } = useObjectDetail(selectedId);
   const aiEnabled = tab === "ai-analysis";
   const { data: aiAnalysis, loading: aiLoading } = useObjectAiAnalysis(selectedId, aiEnabled);
+
+  // Live values (if any arrived over the WebSocket) override the last-fetched
+  // ones for the same key — the fetched list stays the source of truth for
+  // which keys exist at all.
+  const data =
+    fetched && selectedId
+      ? {
+          ...fetched,
+          metrics: fetched.metrics.map((m): ObjectMetricValue => {
+            const live = liveMetrics[`${selectedId}:${m.key}`];
+            return live ? { key: m.key, value: live.value, unit: live.unit, recorded_at: live.recorded_at } : m;
+          }),
+        }
+      : fetched;
 
   if (!selectedId) return null;
 

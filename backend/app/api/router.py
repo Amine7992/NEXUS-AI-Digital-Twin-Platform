@@ -10,6 +10,7 @@ from app.api.routes import (
     health,
     simulation,
     timeline,
+    ws,
 )
 
 api_router = APIRouter()
@@ -22,3 +23,4 @@ api_router.include_router(ai.router)
 api_router.include_router(simulation.router)
 api_router.include_router(timeline.router)
 api_router.include_router(data_import.router)
+api_router.include_router(ws.router)

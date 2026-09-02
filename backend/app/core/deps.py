@@ -1,7 +1,7 @@
 """Auth dependencies shared by every protected route."""
 import uuid
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, Request, WebSocket, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -34,6 +34,29 @@ async def get_current_user(request: Request, db: AsyncSession = Depends(get_db))
     if user is None or not user.is_active:
         raise unauthorized
 
+    return user
+
+
+async def get_current_user_ws(websocket: WebSocket, db: AsyncSession = Depends(get_db)) -> User | None:
+    """WebSocket counterpart to `get_current_user` — returns None instead of
+    raising, since a WebSocket handshake can't carry an HTTP error response;
+    the caller closes the connection with a policy-violation code instead."""
+    token = websocket.cookies.get(settings.session_cookie_name)
+    if not token:
+        return None
+
+    payload = decode_access_token(token)
+    if payload is None:
+        return None
+
+    try:
+        user_id = uuid.UUID(payload["sub"])
+    except (KeyError, ValueError):
+        return None
+
+    user = await get_user_by_id(db, user_id)
+    if user is None or not user.is_active:
+        return None
     return user
 
 

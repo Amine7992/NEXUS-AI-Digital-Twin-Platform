@@ -6,9 +6,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TwinScene } from "@/components/digital-twin/twin-scene";
 import { ObjectInspector } from "@/components/digital-twin/object-inspector";
 import { useFirstEnvironment } from "@/hooks/use-digital-twin";
+import { useLiveMetrics } from "@/hooks/use-live-metrics";
 
 export default function DigitalTwinPage() {
   const { data, error, loading } = useFirstEnvironment();
+  const { updates: liveMetrics, connected: liveConnected } = useLiveMetrics(data?.id ?? null);
 
   if (loading) {
     return (
@@ -41,6 +43,12 @@ export default function DigitalTwinPage() {
                 DEMO DATA
               </Badge>
             )}
+            {liveConnected && (
+              <Badge variant="outline" className="gap-1 text-[10px] tracking-wide text-status-operational">
+                <span className="size-1.5 animate-pulse rounded-full bg-status-operational" />
+                LIVE
+              </Badge>
+            )}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
             Orbit to explore · click an object to inspect it
@@ -52,7 +60,7 @@ export default function DigitalTwinPage() {
         <TwinScene objects={data.objects} />
       </div>
 
-      <ObjectInspector objects={data.objects} />
+      <ObjectInspector objects={data.objects} liveMetrics={liveMetrics} />
     </main>
   );
 }
