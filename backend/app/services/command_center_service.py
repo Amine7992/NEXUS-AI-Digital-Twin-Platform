@@ -16,6 +16,7 @@ from app.schemas.command_center import (
     EventSummary,
 )
 from app.services.scoring import average, category_scores
+from app.services.simulation_service import count_simulations
 
 
 async def get_overview(db: AsyncSession, organization_id: uuid.UUID) -> CommandCenterOverview:
@@ -68,13 +69,19 @@ async def get_overview(db: AsyncSession, organization_id: uuid.UUID) -> CommandC
         for e in events
     ]
 
+    simulation_count = await count_simulations(db, organization_id)
+    simulation_status = (
+        f"{simulation_count} scenario{'s' if simulation_count != 1 else ''} run"
+        if simulation_count
+        else "No simulations run yet"
+    )
+
     return CommandCenterOverview(
         scores=scores,
         environments=environment_summaries,
         alerts=alert_summaries,
         events=event_summaries,
-        # Simulation Lab lands in Phase 12 — an honest empty state beats a fake number.
-        simulation_status="No simulations run yet",
+        simulation_status=simulation_status,
     )
 
 

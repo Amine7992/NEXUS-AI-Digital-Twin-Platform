@@ -10,6 +10,7 @@ from app.models.environment import (
 from app.models.event import Event
 from app.models.metric import ObjectMetric
 from app.models.organization import Organization
+from app.models.simulation import Simulation, SimulationResult
 from app.models.user import User, UserRole
 
 __all__ = [
@@ -23,6 +24,8 @@ __all__ = [
     "ObjectStatus",
     "ObjectType",
     "Organization",
+    "Simulation",
+    "SimulationResult",
     "User",
     "UserRole",
 ]
