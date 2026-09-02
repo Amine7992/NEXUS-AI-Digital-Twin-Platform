@@ -71,32 +71,35 @@ export function useSimulationDetail(simulationId: string | null) {
   const [data, setData] = useState<SimulationDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [running, setRunning] = useState(false);
-
-  const reload = useCallback(async () => {
-    if (!simulationId) return;
-    setLoading(true);
-    try {
-      const res = await api.get<SimulationDetail>(`/api/v1/simulations/${simulationId}`);
-      setData(res);
-    } finally {
-      setLoading(false);
-    }
-  }, [simulationId]);
+  const [reloadToken, setReloadToken] = useState(0);
+  const reload = useCallback(() => setReloadToken((t) => t + 1), []);
 
   useEffect(() => {
-    if (!simulationId) {
-      setData(null);
-      return;
+    if (!simulationId) return;
+    let cancelled = false;
+
+    async function load(id: string) {
+      setLoading(true);
+      try {
+        const res = await api.get<SimulationDetail>(`/api/v1/simulations/${id}`);
+        if (!cancelled) setData(res);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     }
-    reload();
-  }, [simulationId, reload]);
+
+    load(simulationId);
+    return () => {
+      cancelled = true;
+    };
+  }, [simulationId, reloadToken]);
 
   async function run() {
     if (!simulationId) return;
     setRunning(true);
     try {
       await api.post(`/api/v1/simulations/${simulationId}/run`);
-      await reload();
+      reload();
       toast.success("Simulation run complete");
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : "Simulation run failed");

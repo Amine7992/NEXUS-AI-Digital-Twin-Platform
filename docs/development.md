@@ -28,10 +28,14 @@ each phase compiles/tests/lints before moving to the next:
 
 ## Verification checklist per phase
 
-- Frontend: `npx tsc --noEmit`, `npm run build`
+- Frontend: `npx tsc --noEmit`, `npm run lint`, `npm run build`
 - Backend: `uv run pytest`, `uv run ruff check .`
 - Manual smoke test of the feature in the browser / via the API, not just
   type checks
+
+`npm run lint` catches things `tsc`/`build` don't — e.g. React's
+`set-state-in-effect` rule flagging a `useEffect` that calls a `useCallback`
+which itself sets state, a pattern `next build` doesn't lint by default.
 
 ## Local workflow
 

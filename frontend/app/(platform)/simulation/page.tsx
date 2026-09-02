@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,16 +14,16 @@ export default function SimulationPage() {
   const { simulations, loading: simsLoading, createScenario, deleteScenario } = useSimulations(
     environment?.id ?? null
   );
-  const [activeId, setActiveId] = useState<string | null>(null);
+  // Selection is user-driven; when nothing has been explicitly selected yet
+  // (or the selection was just deleted), fall back to the first scenario —
+  // derived at render time rather than synced via an effect + setState.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const activeId = simulations.some((s) => s.id === selectedId) ? selectedId : (simulations[0]?.id ?? null);
   const { data: detail, running, run } = useSimulationDetail(activeId);
-
-  useEffect(() => {
-    if (!activeId && simulations.length > 0) setActiveId(simulations[0].id);
-  }, [activeId, simulations]);
 
   async function handleDelete(id: string) {
     await deleteScenario(id);
-    if (activeId === id) setActiveId(null);
+    if (activeId === id) setSelectedId(null);
   }
 
   const loading = envLoading || simsLoading;
@@ -68,11 +68,11 @@ export default function SimulationPage() {
           <ScenarioSidebar
             scenarios={simulations}
             activeId={activeId}
-            onSelect={setActiveId}
+            onSelect={setSelectedId}
             onDelete={handleDelete}
             onCreate={async (name, description, parameters) => {
               const created = await createScenario(name, description, parameters);
-              if (created) setActiveId(created.id);
+              if (created) setSelectedId(created.id);
               return created;
             }}
           />
