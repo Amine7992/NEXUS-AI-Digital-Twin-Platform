@@ -13,7 +13,6 @@ models/       → SQLAlchemy ORM models
 schemas/      → Pydantic request/response contracts (never expose ORM models directly)
 ai/           → AIProvider abstraction, isolated from every other module
 simulation/   → deterministic SimulationEngine, no AI or HTTP dependencies
-analytics/    → anomaly detection + trend/aggregation services
 websocket/    → realtime channels (device telemetry, live demo data)
 ```
 
@@ -33,12 +32,14 @@ call site. See `docs/database.md`.
 
 The frontend is a single Next.js App Router application. Routes map to the
 product's main areas (landing, command center, digital twin, builder,
-analytics, AI intelligence, simulation, timeline). 3D scenes are isolated in
-client components under `features/*/components` so server components can
-still own data fetching and layout. Cross-cutting UI state (selected object,
-active environment, command palette) lives in Zustand stores under
-`stores/`; server data is fetched per-route rather than duplicated into
-global state.
+analytics, AI intelligence, simulation, timeline) under `app/(platform)/`.
+Each area's components live under `components/<area>/` (e.g.
+`components/digital-twin/`, `components/simulation/`) rather than
+co-located with the route, so 3D scenes and other client-only pieces stay
+separable from the server components that own data fetching and layout.
+Cross-cutting UI state (selected object, active environment, command
+palette) lives in Zustand stores under `stores/`; server data is fetched
+per-route via hooks under `hooks/` rather than duplicated into global state.
 
 ## Why this split and not a bigger framework
 
@@ -47,6 +48,8 @@ no message queue, no separate microservice per domain, and no GraphQL layer
 — a single FastAPI service and a single Next.js app cover the product's
 actual needs today. Real-time delivery uses WebSocket directly instead of a
 broker because the data volumes involved (a handful of environments per
-organization, dashboard-scale updates) don't justify one yet. If that
-changes, `websocket/` and `analytics/` are the seams where a broker would be
-introduced without touching the rest of the app.
+organization, dashboard-scale updates) don't justify one yet — see
+`app/websocket/manager.py`'s in-process `ConnectionManager`. If that
+changes, `websocket/` is the seam where a broker would replace the
+in-process registry without touching callers (`manager.broadcast(...)`
+would stay the same call site).

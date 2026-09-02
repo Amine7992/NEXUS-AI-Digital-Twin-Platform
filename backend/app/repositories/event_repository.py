@@ -32,13 +32,14 @@ class EventRepository:
         organization_id: uuid.UUID,
         environment_id: uuid.UUID | None = None,
         since: datetime | None = None,
+        limit: int = 500,
     ) -> list[Event]:
         stmt = select(Event).where(Event.organization_id == organization_id)
         if environment_id is not None:
             stmt = stmt.where(Event.environment_id == environment_id)
         if since is not None:
             stmt = stmt.where(Event.created_at >= since)
-        stmt = stmt.order_by(Event.created_at.desc())
+        stmt = stmt.order_by(Event.created_at.desc()).limit(limit)
         result = await self.db.execute(stmt)
         return list(result.scalars().all())
 

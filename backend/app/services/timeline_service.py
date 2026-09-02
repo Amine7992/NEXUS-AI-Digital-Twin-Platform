@@ -18,6 +18,11 @@ async def get_timeline(
     kind: TimelineKind | None,
     severity: str | None,
 ) -> TimelineResponse:
+    """Alerts and events are each capped at 500 rows (most recent first) in
+    the repository query — "full incident history" without a cap would grow
+    unbounded on a long-running organization. A real "load more" / cursor
+    pagination is the natural next step once an organization's history
+    actually exceeds that in practice; not built ahead of that need."""
     env_repo = EnvironmentRepository(db)
     environments = await env_repo.list_for_organization(organization_id)
     env_name_by_id = {e.id: e.name for e in environments}

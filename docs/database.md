@@ -12,7 +12,7 @@ models, so `DATABASE_URL` is the only thing that changes:
 
 Both drivers (`aiosqlite`, `asyncpg`) are already in `backend/pyproject.toml`.
 
-## Planned schema (spec section 25)
+## Schema
 
 `Organization` is the multi-tenant root. Everything else hangs off it,
 directly or through `Environment`:
@@ -23,16 +23,22 @@ Organization
 └── Environment (type: factory/hospital/university/... /custom)
     ├── EnvironmentObject (machine, room, sensor, vehicle, ...)
     │   └── ObjectMetric (time-series values per object)
-    ├── Sensor
     ├── Event
     ├── Alert
-    ├── Anomaly
-    ├── AIInsight
     ├── Simulation
     │   └── SimulationResult
-    └── DataSource
-        └── Dataset
+    └── DataImport (one row per CSV import run)
 ```
+
+A few names differ from the original spec sketch, deliberately: there's no
+separate `Sensor` model (a sensor is an `EnvironmentObject` with
+`type=sensor`, same as any other twin object) or `Anomaly`/`AIInsight`
+tables (anomalies surface as `Alert`/`Event` rows scored by
+`services/scoring.py`; AI responses are generated on demand, not stored).
+`DataSource`/`Dataset` became a single `DataImport` audit row per CSV run —
+see `models/data_import.py`'s docstring for why: the imported values already
+live in `ObjectMetric`, so a separate `Dataset` table would just be
+duplicated storage for the same rows.
 
 Migrations are managed with Alembic (`backend/alembic/`, added alongside the
 first models). Foreign keys carry indexes on every column used to scope

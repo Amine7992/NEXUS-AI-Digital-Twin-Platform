@@ -14,13 +14,15 @@ OBSERVE → UNDERSTAND → ASK AI → PREDICT → SIMULATE → DECIDE
 
 ## Status
 
-Early scaffold. Landing page, auth, Command Center, the 3D Digital Twin
-engine, Builder, Analytics, AI Intelligence, Simulation Lab and Timeline are
-being built incrementally (see `docs/development.md` for the phase plan).
-What exists today: the monorepo skeleton, the design-system baseline
-(shadcn/ui + Tailwind v4), and a FastAPI backend with health/diagnostic
-endpoints, an async SQLAlchemy layer, and a provider-agnostic AI abstraction
-wired to a local Ollama model.
+The full core loop is built end-to-end: landing page, auth, Command Center,
+the 3D Digital Twin engine, Builder (with CSV data import), Analytics, AI
+Intelligence, a deterministic Simulation Lab, a filterable Timeline with
+alert resolution, and WebSocket-delivered live telemetry for demo
+environments (see `docs/development.md` for the phase-by-phase history).
+Anomaly detection is folded into Analytics/Command Center's scoring rather
+than a separate module. Remaining work is ongoing hardening: broader
+frontend test coverage, load-time profiling, and UI/UX polish passes as real
+usage surfaces friction — see `docs/development.md`.
 
 ## Architecture
 
@@ -107,7 +109,10 @@ cp .env.example .env
 docker compose up --build
 ```
 
-This runs Postgres, the backend, and the frontend together.
+This runs Postgres, the backend, and the frontend together. The backend
+container runs `alembic upgrade head` on every start before launching
+uvicorn, so a fresh Postgres volume gets its schema automatically — no
+manual migration step needed.
 
 ## Documentation
 
